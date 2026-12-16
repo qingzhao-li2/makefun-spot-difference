@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Snowy Cabin: Spot the Difference</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:linear-gradient(160deg,#101a33,#1d2f52 55%,#2b4a73);color:#fff;min-height:100vh}
+.wrap{max-width:1180px;margin:0 auto;padding:22px 16px 34px}h1{margin:0;font-size:30px;letter-spacing:.04em}.sub{opacity:.82;margin:6px 0 16px}
+.bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:14px 0}.pill{background:rgba(255,255,255,.13);border:1px solid rgba(255,255,255,.25);padding:8px 14px;border-radius:999px;font-weight:650}
+button{border:0;border-radius:999px;padding:10px 18px;font-weight:750;cursor:pointer;background:#ffd166;color:#3a2a00}button.ghost{background:rgba(255,255,255,.14);color:#fff;border:1px solid rgba(255,255,255,.3)}
+.boards{display:grid;grid-template-columns:1fr 1fr;gap:16px}@media(max-width:760px){.boards{grid-template-columns:1fr}}
+.card{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);border-radius:20px;padding:10px;box-shadow:0 18px 45px rgba(0,0,0,.28)}
+.label{font-weight:800;padding:4px 6px 8px}.scene{position:relative;border-radius:14px;overflow:hidden;cursor:crosshair;background:#b9d7f2}
+svg{display:block;width:100%;height:auto}.ring{position:absolute;width:54px;height:54px;border:4px solid #ffcf3f;border-radius:50%;transform:translate(-50%,-50%);pointer-events:none;box-shadow:0 0 0 3px rgba(0,0,0,.25),0 0 18px #ffcf3f;animation:pop .35s ease}
+@keyframes pop{from{scale:.4;opacity:0}to{scale:1;opacity:1}}.shake{animation:shake .35s}@keyframes shake{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+#msg{font-size:18px;font-weight:800;min-height:28px;margin-top:16px}.hint{opacity:.75;font-size:14px}
+</style></head><body><div class="wrap">
+<h1>❄️ Snowy Cabin: Spot the Difference</h1><div class="sub">There are <b>7 differences</b> hidden between the two pictures. Click a difference in either picture to claim it — a wrong click adds 5 seconds.</div>
+<div class="bar"><span class="pill">Found <span id="found">0</span> / 7</span><span class="pill">⏱ <span id="time">0</span>s</span><span class="pill">Misses <span id="miss">0</span></span>
+<button id="hintBtn" class="ghost">💡 Hint</button><button id="reset">↻ Restart</button></div>
+<div class="boards" id="boards"></div><div id="msg"></div><div class="hint">Stuck? Hit the Hint button above — it names one difference you have not found yet.</div>
+</div>
+<script>
+const diffs=[
+ {id:'moon',x:84,y:14,r:9,name:'the shape of the moon'},
+ {id:'smoke',x:68,y:22,r:10,name:'the chimney smoke'},
+ {id:'window',x:42,y:52,r:9,name:'the window light'},
+ {id:'snowman',x:16,y:78,r:10,name:"the snowman's scarf"},
+ {id:'tree',x:88,y:72,r:10,name:'the star on the tree'},
+ {id:'lamp',x:58,y:76,r:8,name:'the street lamp'},
+ {id:'roof',x:50,y:34,r:10,name:'the snow on the roof'}];
+function scene(right){
+ return `<svg viewBox="0 0 500 360" role="img" aria-label="Snowy cabin scene">
+ <defs><linearGradient id="sky${right?'r':'l'}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#16294d"/><stop offset="1" stop-color="#7fb2dd"/></linearGradient></defs>
+ <rect width="500" height="360" fill="url(#sky${right?'r':'l'})"/>
+ ${[[40,40],[110,70],[180,35],[260,60],[330,30],[455,95],[70,120],[390,110]].map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="3" fill="#fff" opacity=".9"/>`).join('')}
+ ${right?'<circle cx="420" cy="52" r="27" fill="#ffeeb0"/><circle cx="408" cy="45" r="24" fill="#16294d"/>':'<circle cx="420" cy="52" r="27" fill="#ffeeb0"/>'}
+ <path d="M0 285 Q130 245 260 282 T500 278 V360 H0Z" fill="#eef6ff"/>
+ <rect x="150" y="165" width="200" height="125" rx="8" fill="#8a5a3b"/>
+ <path d="M130 172 L250 92 L372 172Z" fill="#6d3f2a"/>
+ ${right?'':'<path d="M205 122 L250 92 L298 123 Q250 138 205 122Z" fill="#fff"/>'}
+ <rect x="322" y="92" width="34" height="62" fill="#7a4a35"/>
+ ${right?'':'<path d="M339 82 q-18-18 2-30 q22-13 10-32" stroke="#dfeaf5" stroke-width="10" fill="none" stroke-linecap="round" opacity=".85"/>'}
+ <rect x="185" y="198" width="52" height="52" rx="5" fill="${right?'#33465e':'#ffd166'}" stroke="#5b3a26" stroke-width="6"/>
+ <path d="M211 198v52M185 224h52" stroke="#5b3a26" stroke-width="5"/>
+ <rect x="278" y="205" width="48" height="85" rx="6" fill="#5b3a26"/><circle cx="316" cy="248" r="5" fill="#ffd166"/>
+ <circle cx="80" cy="292" r="34" fill="#fff"/><circle cx="80" cy="248" r="24" fill="#fff"/>
+ <circle cx="72" cy="244" r="3" fill="#222"/><circle cx="88" cy="244" r="3" fill="#222"/><path d="M80 250l18 5-18 5z" fill="#f28c28"/>
+ ${right?'<rect x="58" y="264" width="46" height="12" rx="6" fill="#2e9e62"/>':'<rect x="58" y="264" width="46" height="12" rx="6" fill="#d64545"/>'}
+ <path d="M440 190 L478 272 H402Z" fill="#20724a"/><path d="M440 222 L486 308 H394Z" fill="#27875a"/><rect x="431" y="306" width="18" height="24" fill="#6d3f2a"/>
+ ${right?'':'<path d="M440 158l7 16 17 2-13 11 4 17-15-9-15 9 4-17-13-11 17-2z" fill="#ffd166"/>'}
+ <circle cx="420" cy="250" r="6" fill="#ff6b6b"/><circle cx="455" cy="282" r="6" fill="#ffd166"/><circle cx="430" cy="300" r="6" fill="#6ecbff"/>
+ <rect x="288" y="238" width="7" height="72" fill="#334155"/><circle cx="292" cy="230" r="15" fill="${right?'#64748b':'#ffe08a'}"/>
+ ${right?'':'<circle cx="292" cy="230" r="28" fill="#ffe08a" opacity=".25"/>'}
+ </svg>`;
+}
+let found=new Set(),miss=0,sec=0,timer=null,started=false;
+const boards=document.getElementById('boards');
+function render(){
+ boards.innerHTML=['Left','Right'].map((t,i)=>`<div class="card"><div class="label">${t}</div><div class="scene" data-side="${i}">${scene(i===1)}</div></div>`).join('');
+ document.querySelectorAll('.scene').forEach(el=>el.addEventListener('click',clickScene));
+}
+function startTimer(){if(started)return;started=true;timer=setInterval(()=>{sec++;document.getElementById('time').textContent=sec},1000)}
+function mark(id){
+ document.querySelectorAll('.scene').forEach(el=>{const d=diffs.find(v=>v.id===id);const r=document.createElement('div');r.className='ring';r.style.left=d.x+'%';r.style.top=d.y+'%';el.appendChild(r)});
+}
+function clickScene(e){
+ startTimer();const box=e.currentTarget.getBoundingClientRect();
+ const x=(e.clientX-box.left)/box.width*100,y=(e.clientY-box.top)/box.height*100;
+ const d=diffs.find(v=>!found.has(v.id)&&Math.hypot(v.x-x,(v.y-y)*1.25)<v.r);
+ if(d){found.add(d.id);mark(d.id);document.getElementById('found').textContent=found.size;
+   document.getElementById('msg').textContent='✅ Found: '+d.name;
+   if(found.size===7){clearInterval(timer);document.getElementById('msg').textContent=`🎉 All 7 found! Time: ${sec}s, misses: ${miss}.`}}
+ else{miss++;sec+=5;document.getElementById('miss').textContent=miss;document.getElementById('time').textContent=sec;
+   e.currentTarget.classList.remove('shake');void e.currentTarget.offsetWidth;e.currentTarget.classList.add('shake');
+   document.getElementById('msg').textContent='❌ Same here — +5 seconds';}
+}
+document.getElementById('hintBtn').onclick=()=>{const d=diffs.find(v=>!found.has(v.id));if(d)document.getElementById('msg').textContent='💡 Hint: look at '+d.name};
+document.getElementById('reset').onclick=()=>{found=new Set();miss=0;sec=0;started=false;clearInterval(timer);
+ document.getElementById('found').textContent=0;document.getElementById('miss').textContent=0;document.getElementById('time').textContent=0;document.getElementById('msg').textContent='';render()};
+render();
+</script></body></html>
